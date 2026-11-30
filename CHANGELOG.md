@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.0.36] - 2026-11-30
+
+### Added
+- Ded Moroz's advent calendar: every day of December a letter from Veliky Ustyug waits on the post office desk, 31 in all, each with a stamp of its own and some with a parcel. A missed day comes the next morning.
+- The village dresses up from December to the Old New Year: garlands and lights in the post office, wreaths and lights on houses on the map.
+- Ded Moroz's letters can be shared as a holiday card.
+
+<!-- tg
+Адвент-календарь Деда Мороза: каждый день декабря на столе почты ждёт письмо из Великого Устюга, тридцать одно до Нового года. К каждому марка из новой серии, в некоторые дни посылки. Пропустили день — письмо придёт утром.
+Весь декабрь деревня нарядная: гирлянды и огоньки на почте, венки и огоньки на домах.
+Письмом Деда Мороза можно поделиться новогодней открыткой.
+-->
+
 ## [1.0.35] - 2026-11-25
 
 ### Changed
