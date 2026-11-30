@@ -90,7 +90,15 @@ Families and variants (the art is drawn per family; the variant picks colours):
   fireworks, sled, lantern, bell, clock, heart, anchor, violin, camera
 - `bg`: sky, dusk, night, red, green, blue, gold, cream, violet, sea
 - `value`: the face value, 1–99 (kopecks)
-- `series`: lipovka, zarechye, station, ozerki, kordon, gorodok, seasons, holidays, far, post, radio
+- `series`: lipovka, zarechye, station, ozerki, kordon, gorodok, seasons, holidays, advent, far, post, radio
+
+## Advent — `advent.tsv` (Ded Moroz's December, every year)
+
+The arc columns, 31 rows: `arc` = `advent`, `n` = the day, `on` = `12-DD`, `months` = `12`, `gap` = `0`, `to` = `me`,
+no `needs`, `reply` or `sets`. Each December morning the letters for every day up to today that haven't come this
+year are laid on the desk (a missed day is made up the next morning). They are no story: they don't move an arc
+along and come again every December. Stamps are the `advent` series (face value = the day), gifts are
+`items/advent.tsv`. Written by `tools/content_src/advent.py`.
 
 ## Templates — `templates.tsv` (recurring mail, forever)
 

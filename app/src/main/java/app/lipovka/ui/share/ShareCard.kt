@@ -15,6 +15,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import app.lipovka.R
 import app.lipovka.ui.art.Scene
+import app.lipovka.ui.art.blit
 import app.lipovka.ui.art.toBitmap
 import java.io.File
 
@@ -36,6 +37,11 @@ class Card(
     val art: String? = null,
     /** One thing held up large on paper in place of a scene: a stamp, a gift. */
     val picture: app.lipovka.ui.art.Buf? = null,
+    /**
+     * Ded Moroz's letters: a red holiday card with a fir garland, the [picture] (the day's stamp) small beside the title
+     * instead of a scene, so nearly the whole card is the letter.
+     */
+    val festive: Boolean = false,
 )
 
 object ShareCard {
@@ -70,6 +76,7 @@ object ShareCard {
 
         // a dark frame, the way the game's panels are drawn
         box(24, 24, W - 24, H - 24, INK); box(32, 32, W - 32, H - 32, PAPER)
+        if (card.festive) return festive(ctx, card, bmp, cv, font)
 
         // the illustration, or the scene in hard pixels, framed
         val scene = card.scene
@@ -113,11 +120,7 @@ object ShareCard {
 
         val footTop = H - 32 - 200
         if (card.quote != null) {
-            val p = text(44f, INK)
-            val inner = W - 2 * M - 56
-            val lines = ((footTop - 24 - y.toInt() - 48) / (p.fontSpacing)).toInt().coerceAtLeast(1)
-            val layout = StaticLayout.Builder.obtain(card.quote, 0, card.quote.length, p, inner)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).build()
+            val layout = quote(card.quote, text(44f, INK), W - 2 * M - 56, footTop - 24 - y.toInt() - 48, 36f)
             // the paper only as tall as the words on it
             box(M, y.toInt(), W - M, minOf(footTop - 24, y.toInt() + layout.height + 48), LIGHT)
             cv.save(); cv.translate(M + 28f, y + 24f); layout.draw(cv); cv.restore()
@@ -135,21 +138,93 @@ object ShareCard {
             }
         }
 
-        // the foot: the game's name and where to get it, and the code that goes there
+        foot(ctx, cv, font)
+        return bmp
+    }
+
+    /**
+     * A letter's words in [room] pixels of height: the type gets smaller (down to [min]) until the whole letter fits,
+     * and only past that is it cut with an ellipsis.
+     */
+    private fun quote(s: String, p: TextPaint, width: Int, room: Int, min: Float): StaticLayout {
+        fun build(lines: Int = Int.MAX_VALUE) = StaticLayout.Builder.obtain(s, 0, s.length, p, width)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).build()
+        while (p.textSize > min && build().height > room) p.textSize -= 2f
+        return build((room / p.fontSpacing).toInt().coerceAtLeast(1))
+    }
+
+    private const val HOLLY = 0xFF8E2A22.toInt()
+
+    /** Ded Moroz's letter as a holiday card: red frame, garland, the stamp by the title, the letter in full. */
+    private fun festive(ctx: Context, card: Card, bmp: Bitmap, cv: Canvas, font: Typeface): Bitmap {
+        val fill = Paint()
+        fun box(l: Int, t: Int, r: Int, b: Int, c: Int) { fill.color = c; cv.drawRect(l.toFloat(), t.toFloat(), r.toFloat(), b.toFloat(), fill) }
+        fun text(size: Float, color: Int) = TextPaint().apply { typeface = font; textSize = size; this.color = color; isAntiAlias = false }
+        val hard = Paint().apply { isFilterBitmap = false }
+        box(32, 32, W - 32, H - 32, HOLLY)
+        box(48, 48, W - 48, H - 48, INK); box(54, 54, W - 54, H - 54, PAPER)
+
+        // the fir garland along the top, in whole pixels
+        var top = 64
+        app.lipovka.ui.art.Sprites.get("deco/advent_top")?.let { sp ->
+            val g = app.lipovka.ui.art.Buf(sp.lw, sp.lh, sp.scale).also { it.blit(sp, sp.lw / 2, sp.lh) }.toBitmap()
+            val k = ((W - 80) / g.width).coerceAtLeast(1)
+            val gw = g.width * k
+            val gh = g.height * k
+            cv.drawBitmap(g, Rect(0, 0, g.width, g.height), Rect((W - gw) / 2, 40, (W + gw) / 2, 40 + gh), hard)
+            top = 40 + gh + 8
+        }
+
+        // the day's stamp on the right, the title and who wrote it on the left
+        val x = M + 12
+        var right = W - M
+        var head = 150
+        card.picture?.toBitmap()?.let { img ->
+            val k = (250 / img.height).coerceAtLeast(1)
+            val pw = img.width * k
+            val ph = img.height * k
+            cv.drawBitmap(img, Rect(0, 0, img.width, img.height), Rect(W - M - 8 - pw, top, W - M - 8, top + ph), hard)
+            right = W - M - 8 - pw - 24
+            head = maxOf(head, ph)
+        }
+        fun line(s: String, size: Float, min: Float, color: Int, y: Float) {
+            val p = text(size, color)
+            val room = (right - x).toFloat()
+            while (p.textSize > min && p.measureText(s) > room) p.textSize -= 2f
+            cv.drawText(TextUtils.ellipsize(s, p, room, TextUtils.TruncateAt.END).toString(), x.toFloat(), y, p)
+        }
+        line(card.title, 64f, 40f, HOLLY, top + 70f)
+        line(card.sub, 36f, 28f, MUTED, top + 118f)
+
+        // the letter, whole: as much of the card as is left above the foot
+        val y = top + head + 24
+        val footTop = H - 54 - 196
+        val layout = quote(card.quote.orEmpty(), text(56f, INK), W - 2 * M - 56, footTop - 16 - y - 40, 28f)
+        box(M, y, W - M, minOf(footTop - 16, y + layout.height + 40), LIGHT)
+        cv.save(); cv.translate(M + 28f, y + 20f); layout.draw(cv); cv.restore()
+
+        foot(ctx, cv, font, inset = 22)
+        return bmp
+    }
+
+    /** The foot: the game's name and where to get it, and the code that goes there. */
+    private fun foot(ctx: Context, cv: Canvas, font: Typeface, inset: Int = 0) {
+        val fill = Paint()
+        fun box(l: Int, t: Int, r: Int, b: Int, c: Int) { fill.color = c; cv.drawRect(l.toFloat(), t.toFloat(), r.toFloat(), b.toFloat(), fill) }
+        fun text(size: Float, color: Int) = TextPaint().apply { typeface = font; textSize = size; this.color = color; isAntiAlias = false }
         val n = qr.size
         if (n > 0) {
             val mod = 5
             val side = (n + 4) * mod
             val qx = W - M - side
-            val qy = H - 32 - 24 - side
+            val qy = H - 32 - 24 - side - inset
             box(qx - 6, qy - 6, qx + side + 6, qy + side + 6, INK)
             box(qx, qy, qx + side, qy + side, LIGHT)
             qr.forEachIndexed { r, row -> row.forEachIndexed { c, ch -> if (ch == '1') box(qx + (c + 2) * mod, qy + (r + 2) * mod, qx + (c + 3) * mod, qy + (r + 3) * mod, INK) } }
         }
-        cv.drawText(ctx.getString(R.string.app_name), M.toFloat(), H - 32 - 110f, text(64f, RED))
-        cv.drawText(ctx.getString(R.string.share_tagline), M.toFloat(), H - 32 - 66f, text(40f, MUTED))
-        cv.drawText("Google Play", M.toFloat(), H - 32 - 26f, text(40f, BLUE))
-        return bmp
+        cv.drawText(ctx.getString(R.string.app_name), M.toFloat(), H - 32 - 110f - inset, text(64f, RED))
+        cv.drawText(ctx.getString(R.string.share_tagline), M.toFloat(), H - 32 - 66f - inset, text(40f, MUTED))
+        cv.drawText("Google Play", M.toFloat(), H - 32 - 26f - inset, text(40f, BLUE))
     }
 
     /** Hands the card to whatever the person shares with, with a line and the Play link to go with it. */

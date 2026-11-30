@@ -94,7 +94,7 @@ class RenderArtScenes {
         val st = Buf(cols * 36, ((stamps.size + cols - 1) / cols) * 42)
         st.r(0, 0, st.w, st.h, 0xFF1B2B22.toInt())
         stamps.forEachIndexed { i, s ->
-            val b = StampArt.draw(s.family, s.bg, s.value)
+            val b = StampArt.draw(s.family, s.bg, s.value, key = s.key)
             for (y in 0 until b.h) for (x in 0 until b.w) if (b.get(x, y) ushr 24 != 0) st.p((i % cols) * 36 + 1 + x, (i / cols) * 42 + 1 + y, b.get(x, y))
         }
         save("stamps", st, 2)
