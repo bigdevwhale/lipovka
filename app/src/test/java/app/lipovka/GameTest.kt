@@ -9,6 +9,7 @@ import app.lipovka.domain.GameState
 import app.lipovka.domain.Steps
 import app.lipovka.domain.World
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -70,7 +71,12 @@ class GameTest {
         morning(LocalDate.of(2026, 12, 1))
         assertEquals(listOf("arc:advent:1"), desk().map { it.src })
         assertEquals(St.DESK, desk().single().state)
-        // the 2nd and 3rd missed: both are made up on the 4th, each dated its own day
+        // the 2nd missed: made up on the 3rd, dated its own day
+        // the morning of the 3rd already sorted by a version without the advent: the letter comes all the same
+        s.morning = LocalDate.of(2026, 12, 3).toEpochDay()
+        assertTrue(morning(LocalDate.of(2026, 12, 3)))
+        assertEquals((1..3).map { "arc:advent:$it" }, desk().map { it.src }.sorted())
+        assertFalse("only once", morning(LocalDate.of(2026, 12, 3)))
         morning(LocalDate.of(2026, 12, 4))
         assertEquals((1..4).map { "arc:advent:$it" }, desk().map { it.src }.sorted())
         assertEquals(LocalDate.of(2026, 12, 2).toEpochDay(), desk().first { it.src == "arc:advent:2" }.day)

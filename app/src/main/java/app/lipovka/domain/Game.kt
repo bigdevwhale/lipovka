@@ -308,7 +308,9 @@ class Game(val content: Content) {
      */
     fun morning(s: GameState, date: LocalDate, now: Long): Boolean {
         val today = date.toEpochDay()
-        if (s.morning >= today) return false
+        // Ded Moroz's letters are looked for whenever the post is checked, not only once a day: the morning may
+        // have been sorted by a version of the game that didn't know of them yet (updated on the 1st of December).
+        if (s.morning >= today) return advent(s, date)
         s.morning = today
         // A long road to a far house may take a light walker more than a day, so a begun leg carries over the
         // night; with nothing left in the bag the morning starts at the post office.
@@ -379,10 +381,12 @@ class Game(val content: Content) {
 
     /**
      * Ded Moroz's advent: in December his letter for each day up to today lies on the desk, once a year. A day the
-     * phone missed (no morning sorted then) is made up the next morning, like a window opened late.
+     * phone missed (no morning sorted then) is made up the next morning, like a window opened late. True when a
+     * letter was laid on the desk.
      */
-    fun advent(s: GameState, date: LocalDate) {
-        if (date.monthValue != 12 || content.advent.isEmpty()) return
+    fun advent(s: GameState, date: LocalDate): Boolean {
+        if (date.monthValue != 12 || content.advent.isEmpty()) return false
+        var added = false
         val first = LocalDate.of(date.year, 12, 1).toEpochDay()
         val had = s.mail.filter { it.day >= first && it.src.startsWith("arc:advent:") }.map { it.src }.toSet()
         for (b in content.advent) {
@@ -390,7 +394,9 @@ class Game(val content: Content) {
             if (day.isAfter(date) || "arc:${b.key}" in had) continue
             s.add(Mail(src = "arc:${b.key}", kind = b.kind.name, to = "me", day = day.toEpochDay(), state = St.DESK,
                 priority = 4, gift = b.gift, stamp = b.stamp))
+            added = true
         }
+        return added
     }
 
     /**
