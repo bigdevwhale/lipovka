@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.0.37] - 2026-12-01
+
+### Fixed
+- Ded Moroz's first letter did not come to those who updated after the game had already sorted the day's post: it now comes as soon as the game is opened.
+
+<!-- tg
+Исправили: у тех, кто обновился уже после утренней почты, письмо Деда Мороза не приходило до следующего дня. Теперь оно появится на столе почты, как только откроете игру.
+-->
+
 ## [1.0.36] - 2026-11-30
 
 ### Added
