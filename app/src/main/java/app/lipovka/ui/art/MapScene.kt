@@ -72,6 +72,9 @@ class MapScene(private val e: Env, private val open: Int, private val round: Map
     }
 
     /** The houses dressed for New Year in December (their snowy drawings with lights and wreaths, map/<id>_ny). */
+    /** How wide the soft edge is where the mist parts around an open house. */
+    private val CLEAR = 6
+
     private val FESTIVE = setOf("post", "club", "shop", "kuznetsovy", "ryabininy", "lebedev", "sokolovy")
 
     /** Window panes of the drawn buildings, lit once the evening has been laid over the map. */
@@ -570,22 +573,43 @@ class MapScene(private val e: Env, private val open: Int, private val round: Map
         if (e.has(Look.KUPALA)) b.glow(70, 390, 20, rgb(0xff9a40), .4f, 5)
     }
 
-    /** Which district a map pixel belongs to. */
+    /**
+     * Which district a map pixel belongs to. The halt's houses stand at y≈194–198 and their roofs reach up to
+     * y≈162, so district 2 starts above them, far enough that the mist's 9-pixel soft edge stays off the roofs.
+     */
     private fun regionOf(x: Int, y: Int): Int = when {
         y < 80 -> 5
-        y < 196 -> if (x < 84) 3 else 4
+        y < 152 -> if (x < 84) 3 else 4
         y < 232 -> 2
         y < 346 -> 1
         else -> 0
     }
 
-    /** Districts not open yet lie under a thick mist that thins at their edges. */
+    /**
+     * Districts not open yet lie under a thick mist that thins at their edges. The district lines are straight and
+     * some houses stand right on them (the boat shed, the painter's easel), so the mist also parts around every
+     * house that is open, with a soft edge [CLEAR] pixels wide.
+     */
     private fun locked(b: Buf) {
         if (open >= 5) return
         val c = if (e.phase.dark) rgb(0x2a3048) else rgb(0xe6e4dc)
         val probes = listOf(0 to 0, 9 to 0, -9 to 0, 0 to 9, 0 to -9, 6 to 6, -6 to -6, 6 to -6, -6 to 6)
+        // what each open house covers on the map: its sprite as drawn() stands it, with a pixel to spare
+        val clear = World.houses.filter { it.district <= open }.map { hs ->
+            val ss = listOfNotNull(Sprites.get("map/${hs.id}"), Sprites.get("map/${hs.id}_w"), Sprites.get("map/${hs.id}_ny"))
+            val hw = (ss.maxOfOrNull { it.lw } ?: 44) / 2 + 1
+            val hh = ss.maxOfOrNull { it.lh } ?: 34
+            val cx = hs.at.x.roundToInt()
+            val cy = hs.at.y.roundToInt()
+            intArrayOf(cx - hw, cy - 2 - hh, cx + hw, cy + 2)
+        }
         for (y in 0 until 360) for (x in 0 until w) {
-            val d = probes.count { (i, j) -> regionOf(x + i, y + j) > open }.toDouble() / probes.size
+            var d = probes.count { (i, j) -> regionOf(x + i, y + j) > open }.toDouble() / probes.size
+            if (d <= 0) continue
+            val near = clear.minOfOrNull { r -> maxOf(r[0] - x, x - r[2], r[1] - y, y - r[3], 0) } ?: CLEAR
+            if (near <= 0) continue
+            // a ragged edge rather than a box
+            if (near < CLEAR) d *= ((near + (fbm(x * .2, y * .2) - .5) * 4) / CLEAR).coerceIn(0.0, 1.0)
             if (d <= 0) continue
             val f = (d * 1.2 + (fbm(x * .05, y * .05) - .5) * .5).coerceIn(0.0, 1.0)
             val lv = kotlin.math.floor(f * 4 + (bay(x, y) / 16.0 - .5)) / 4

@@ -121,9 +121,11 @@ fun VillageScreen(home: Home, onHouse: (String) -> Unit) {
                     Label(Words.house(World.SCHOOL_ID, home.ru), World.SCHOOL.x, World.SCHOOL.y + 1, scale)
                     val next = (home.open + 1).takeIf { it <= 5 }
                     if (next != null) {
-                        val y = when (next) { 1 -> 290.0; 2 -> 200.0; 3 -> 140.0; 4 -> 120.0; else -> 40.0 }
+                        // out in the district's mist, clear of the open houses (district 4's is up by the meteo
+                        // station, since the boat shed and the painter's house stand in the middle)
+                        val (x, y) = when (next) { 1 -> 85.0 to 290.0; 2 -> 85.0 to 200.0; 3 -> 85.0 to 140.0; 4 -> 134.0 to 82.0; else -> 85.0 to 40.0 }
                         val left = (World.OPENS_AT_KM[next] - home.s.km).coerceAtLeast(.1)
-                        Label("${Words.district(next, home.ru)} · " + stringResource(R.string.locked, String.format("%.0f", left)), 85.0, y, scale, dim = true)
+                        Label("${Words.district(next, home.ru)}\n" + stringResource(R.string.locked, String.format("%.0f", left)), x, y, scale, dim = true)
                     }
                 }
             }
@@ -131,10 +133,12 @@ fun VillageScreen(home: Home, onHouse: (String) -> Unit) {
     }
 }
 
+/** A name on the map, centred under its spot; a dim one (a district still in the mist) has two lines and more room. */
 @Composable
 private fun Label(text: String, x: Double, y: Double, scale: Dp, dim: Boolean = false) {
-    Box(Modifier.offset(scale * x.toFloat() - 70.dp, scale * y.toFloat()).width(140.dp), contentAlignment = Alignment.TopCenter) {
-        Text(text, style = T.Tiny.copy(color = if (dim) C.muted else C.ink), maxLines = 1,
+    val wide = if (dim) 180.dp else 140.dp
+    Box(Modifier.offset(scale * x.toFloat() - wide / 2, scale * y.toFloat()).width(wide), contentAlignment = Alignment.TopCenter) {
+        Text(text, style = T.Tiny.copy(color = if (dim) C.muted else C.ink), maxLines = if (dim) 2 else 1, textAlign = TextAlign.Center,
             modifier = Modifier.background(if (dim) C.paper.copy(alpha = .8f) else C.light.copy(alpha = .9f)).padding(horizontal = 3.dp))
     }
 }
