@@ -6,6 +6,18 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.0.38] - 2026-12-15
+
+### Fixed
+- The halt's houses ("Halt 118 km" and the train driver's house) no longer sit in the mist of the next district once the Halt is open.
+- The mist parts around every open house, so the boat shed and the painter's easel are no longer half hidden.
+- The sign of the next district stands out in the mist instead of on the boat shed's roof, and shows in full how many kilometres are left.
+
+<!-- tg
+Исправили туман на карте: дома разъезда больше не прячутся в тумане, когда разъезд уже открыт, а лодочный сарай и мольберт художницы видны целиком.
+Подпись следующего района теперь стоит в тумане, а не на крыше сарая, и показывает, сколько километров осталось.
+-->
+
 ## [1.0.37] - 2026-12-01
 
 ### Fixed
