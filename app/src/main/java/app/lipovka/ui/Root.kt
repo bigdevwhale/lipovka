@@ -139,11 +139,21 @@ fun LipovkaRoot(settings: Settings) {
 
     var tab by remember { mutableStateOf(Tab.POST) }
     // The post office's own sounds, while it's in sight; upstairs in the room the wall clock isn't heard.
+    var sleep by remember { mutableStateOf<Sleep?>(null) }
+    fun loud(l: Ambience.Layer) = when (l) {
+        Ambience.Layer.CLOCK -> settings.clockVolume
+        Ambience.Layer.STOVE -> settings.stoveVolume
+        else -> settings.weatherVolume
+    }
     SideEffect {
-        Ambience.volume = settings.ambienceVolume / VOLUME_MAX.toFloat()
+        Ambience.volumes = Ambience.Layer.entries.associateWith { loud(it) / VOLUME_MAX.toFloat() }
+        if (sleep == null) Ambience.volume = 1f
         Toys.volume = settings.toysVolume / VOLUME_MAX.toFloat()
     }
-    val sounds = if (!settings.ambience || settings.ambienceVolume == 0) emptySet() else Ambience.layers(env).let { if (tab == Tab.ROOM) it - Ambience.Layer.CLOCK else it }
+    // A sound turned all the way down isn't played at all; the listening before sleep plays even with the sounds off.
+    val asleep = sleep
+    val sounds = if (asleep?.over == true || (asleep == null && !settings.ambience)) emptySet()
+        else Ambience.layers(env).filterTo(mutableSetOf()) { loud(it) > 0 && !(it == Ambience.Layer.CLOCK && tab == Tab.ROOM && asleep == null) }
     LifecycleResumeEffect(sounds) {
         Ambience.play(ctx, sounds)
         onPauseOrDispose { Ambience.stop(ctx) }
@@ -167,13 +177,14 @@ fun LipovkaRoot(settings: Settings) {
             }
             if (!WindowInsets.isImeVisible) TabBar(tab, home) { tab = it }
         }
-        when (val o = overlays.lastOrNull()) {
+        if (asleep != null) SleepScreen(home, asleep, onEnd = { sleep = asleep.copy(over = true) }, onWake = { sleep = null })
+        else when (val o = overlays.lastOrNull()) {
             Overlay.Visits -> VisitScreen(home, onDone = { pop() })
             is Overlay.Letter -> LetterScreen(home, o.id, onDone = { pop() })
             is Overlay.Resident ->
                 if (o.house == World.SCHOOL_ID) SchoolSheet(home, onHouse = { push(Overlay.Resident(it)) }, onClose = { pop() })
                 else ResidentSheet(home, o.house, onClose = { pop() })
-            Overlay.Settings -> SettingsScreen(home, onBack = { pop() })
+            Overlay.Settings -> SettingsScreen(home, onSleep = { min -> sleep = Sleep.of(min) }, onBack = { pop() })
             null -> Unit
         }
     }

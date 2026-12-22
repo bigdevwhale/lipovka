@@ -43,6 +43,7 @@ import app.lipovka.ui.Home
 import app.lipovka.ui.Words
 import app.lipovka.ui.art.ItemArt
 import app.lipovka.ui.art.MapRound
+import app.lipovka.ui.art.People
 import app.lipovka.ui.art.MapScene
 import app.lipovka.ui.art.PixelView
 import app.lipovka.ui.components.BufImage
@@ -155,8 +156,18 @@ fun ResidentSheet(home: Home, house: String, onClose: () -> Unit) {
         TopBar(Words.house(house, home.ru), onClose)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (r in people) Panel {
-                Text(r.name(home.ru), style = T.Heading)
-                Text(r.about(home.ru), style = T.Sub)
+                Row {
+                    val photo = remember(r.id) { People.photo(r.id) }
+                    if (photo != null) {
+                        // a photograph with its white border, the way it would stand on a shelf
+                        Box(Modifier.pixelBox(C.light).padding(5.dp)) { BufImage(photo, scale = 2.4.dp) }
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name(home.ru), style = T.Heading)
+                        Text(r.about(home.ru), style = T.Sub)
+                    }
+                }
             }
             val gifts = home.s.items.values.filter { o -> people.any { it.id == o.from } }.sortedByDescending { it.day }
             if (gifts.isNotEmpty()) {

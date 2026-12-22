@@ -83,6 +83,10 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".work.TakeMore"
+            android:exported="false" />
+
         <service
             android:name=".work.WalkService"
             android:exported="false"

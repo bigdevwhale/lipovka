@@ -3,7 +3,8 @@
 python tools/card_art.py [name ...]
 
 Writes design/art-src/card_<name>.png (Codex's own size) and app/src/main/assets/cards/<name>.webp, cut to the
-card's picture shape (960×620) for the app. The postman is drawn small and from behind, so any of the postmen
+card's picture shape (960×620) for the app. The cards of the stretches of days are autumn; each is redrawn from that
+picture for the other times of the year (day_winter, day_newyear, day_spring, day_summer…). The postman is drawn small and from behind, so any of the postmen
 and postwomen one can pick is the one in the picture.
 """
 import sys
@@ -31,6 +32,24 @@ CARDS = {
     "all": "a wide panorama of the whole Lipovka district at golden sunset: the village by the river, the mill, a small railway halt with a train, a forest of birches and firs, a lake, a far town, a long road with the tiny postman and dog walking it",
 }
 
+# The other times of the year, each redrawn from the autumn card.
+SEASONS = {
+    "winter": "deep Russian winter: snow on the ground, roofs, fences and branches, bare birches, snowy firs, the river and lake frozen "
+              "and white, no flowers, no leaves, no haystacks; everyone in warm winter clothes (padded navy coat and fur hat with ear flaps "
+              "for the postman), smoke from the chimneys, a pale cold sky",
+    "newyear": "the days before New Year: deep snow everywhere, bare birches, snowy firs, the river and lake frozen, everyone in warm winter "
+               "clothes (padded navy coat and fur hat with ear flaps for the postman), a decorated fir tree with a red star and coloured lights, "
+               "small garlands of coloured lights along the eaves of the houses touching the roofs, lit warm windows, early blue evening, soft falling snow",
+    "spring": "a Russian May: fresh light-green young leaves on the birches, apple and cherry trees in white blossom, bright green grass with "
+              "dandelions, full blue water, a clear mild sky; no yellow leaves, no snow",
+    "summer": "high Russian summer in July: full deep-green birches, green meadows with daisies and cornflowers, haystacks, warm bright sky; "
+              "no yellow leaves, no snow",
+}
+REDRAW = (
+    "The second attached picture is an illustration from this game. Redraw exactly the same picture: the same composition, houses, road, "
+    "figures, poses and pixel size, with no text and no border, only at another time of the year: "
+)
+
 
 def fit(src: Path, out: Path):
     im = Image.open(src).convert("RGB")
@@ -43,11 +62,17 @@ def fit(src: Path, out: Path):
 
 
 def make(name):
-    if not (SRC / f"card_{name}.png").exists() and not draw(f"card_{name}", STYLE + SCENE + CARDS[name], [STYLE_REF]):
+    base, _, season = name.partition("_")
+    if season:
+        prompt, refs = STYLE + REDRAW + SEASONS[season], [STYLE_REF, SRC / f"card_{base}.png"]
+    else:
+        prompt, refs = STYLE + SCENE + CARDS[base], [STYLE_REF]
+    if not (SRC / f"card_{name}.png").exists() and not draw(f"card_{name}", prompt, refs):
         return
     fit(SRC / f"card_{name}.png", OUT / f"{name}.webp")
 
 
 if __name__ == "__main__":
+    every = list(CARDS) + [f"{c}_{s}" for c in CARDS if c != "letter" for s in SEASONS]
     with ThreadPoolExecutor(4) as ex:
-        list(ex.map(make, sys.argv[1:] or list(CARDS)))
+        list(ex.map(make, sys.argv[1:] or every))

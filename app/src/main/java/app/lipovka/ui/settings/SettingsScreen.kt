@@ -151,7 +151,7 @@ private fun StepSource(health: Boolean) {
 }
 
 @Composable
-fun SettingsScreen(home: Home, onBack: () -> Unit) {
+fun SettingsScreen(home: Home, onSleep: (Int) -> Unit = {}, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val c = ctx.container
     val set = home.settings
@@ -186,14 +186,28 @@ fun SettingsScreen(home: Home, onBack: () -> Unit) {
                     Eyebrow(stringResource(R.string.notifications))
                     app.lipovka.ui.components.SwitchRow(stringResource(R.string.notify_text), set.notify) { v -> c.write { settings.update { it.copy(notify = v) } } }
                     if (set.notify) app.lipovka.ui.components.SwitchRow(stringResource(R.string.notify_delivered), set.notifyDelivered) { v -> c.write { settings.update { it.copy(notifyDelivered = v) } } }
+                    if (set.notify) app.lipovka.ui.components.SwitchRow(stringResource(R.string.notify_empty), set.notifyEmpty) { v -> c.write { settings.update { it.copy(notifyEmpty = v) } } }
 
                     Eyebrow(stringResource(R.string.sounds))
                     app.lipovka.ui.components.SwitchRow(stringResource(R.string.ambience_text), set.ambience) { v -> c.write { settings.update { it.copy(ambience = v) } } }
-                    if (set.ambience) Volume(set.ambienceVolume) { v -> c.write { settings.update { it.copy(ambienceVolume = v) } } }
+                    if (set.ambience) {
+                        Text(stringResource(R.string.volume_clock), style = T.Body)
+                        Volume(set.clockVolume) { v -> c.write { settings.update { it.copy(clockVolume = v) } } }
+                        Text(stringResource(R.string.volume_weather), style = T.Body)
+                        Volume(set.weatherVolume) { v -> c.write { settings.update { it.copy(weatherVolume = v) } } }
+                        Text(stringResource(R.string.volume_stove), style = T.Body)
+                        Volume(set.stoveVolume) { v -> c.write { settings.update { it.copy(stoveVolume = v) } } }
+                    }
                     Text(stringResource(R.string.ambience_hint), style = T.Small)
                     Text(stringResource(R.string.toys_text), style = T.Body)
                     Volume(set.toysVolume) { v -> c.write { settings.update { it.copy(toysVolume = v) } } }
                     Text(stringResource(R.string.toys_hint), style = T.Small)
+
+                    Eyebrow(stringResource(R.string.sleep_title))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (m in app.lipovka.ui.Sleep.MINUTES) PixelButton(stringResource(R.string.sleep_minutes, m), { onSleep(m) }, Modifier.weight(1f), kind = Kind.GHOST)
+                    }
+                    Text(stringResource(R.string.sleep_hint), style = T.Small)
                 }
                 else -> {
                     Eyebrow(stringResource(R.string.language))

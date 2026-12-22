@@ -338,4 +338,46 @@
     </plurals>
     <string name="n_honor_title">Грамота: %1$s</string>
     <string name="streak_none">Дни на маршруте</string>
+    <string name="more_on_way">по пути</string>
+    <string name="volume_clock">Ходики на стене</string>
+    <string name="volume_weather">Погода за окном</string>
+    <string name="volume_stove">Печка</string>
+    <string name="sleep_title">послушать перед сном</string>
+    <string name="sleep_minutes">%1$d мин</string>
+    <string name="sleep_hint">Ходики, печка и погода за окном звучат, а экран становится почти чёрным. Не блокируйте телефон: когда время выйдет, звуки стихнут, и он уснёт сам.</string>
+    <string name="sleep_wake">Коснитесь, чтобы вернуться</string>
+    <string name="notify_empty">Когда всё разнесено: предложить ещё письмо</string>
+    <string name="n_empty_title">Всё разнесено</string>
+    <string name="n_empty">Для соседей есть ещё письмо, до калитки %1$s.</string>
+    <string name="n_taken_title">В сумке ещё письмо</string>
+    <string name="avg_title">в среднем за день</string>
+    <string name="avg_week">за неделю</string>
+    <string name="avg_month">за месяц</string>
+    <string name="avg_of_month">в среднем %1$s в день</string>
+    <string name="album_sheets">Листки</string>
+    <string name="sheets_title">Листки календаря</string>
+    <string name="sheets_empty">Пока пусто. Оторвите листок календаря на почте и, если понравится, нажмите «В альбом».</string>
+    <string name="sheet_keep">В альбом</string>
+    <string name="sheet_drop">Убрать из альбома</string>
+    <plurals name="sleep_left">
+        <item quantity="one">осталась %d минута</item>
+        <item quantity="few">осталось %d минуты</item>
+        <item quantity="many">осталось %d минут</item>
+        <item quantity="other">осталось %d минуты</item>
+    </plurals>
+    <string name="sick_open">Заболели? Возьмите больничный</string>
+    <string name="sick_title">больничный</string>
+    <string name="sick_text_dog">Бублик сбегает с запиской к Кузнецовым, и Ольга откроет вам больничный. Письма подождут, а серия не прервётся.</string>
+    <string name="sick_text">Соседи передадут записку Кузнецовым, и Ольга откроет вам больничный. Письма подождут, а серия не прервётся.</string>
+    <string name="sick_on">Вы на больничном по %1$s включительно. Ольга велит лежать и пить чай с малиной. Почта подождёт.</string>
+    <string name="sick_close">Закрыть больничный</string>
+    <string name="sick_no">Пока держусь</string>
+    <string name="sick_today">сегодня больничный, серия не прервётся</string>
+    <string name="sick_streak">Сегодня вы на больничном, серия не прервётся.</string>
+    <plurals name="sick_days">
+        <item quantity="one">На %1$d день</item>
+        <item quantity="few">На %1$d дня</item>
+        <item quantity="many">На %1$d дней</item>
+        <item quantity="other">На %1$d дня</item>
+    </plurals>
 </resources>

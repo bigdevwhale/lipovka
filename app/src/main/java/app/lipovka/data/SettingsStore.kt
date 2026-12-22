@@ -34,6 +34,8 @@ data class Settings(
     val notifiedEvening: Long = -1,
     /** A note for every letter handed over at a gate (off unless asked for). */
     val notifyDelivered: Boolean = false,
+    /** A note when the last letter is handed over, with an offer to take more (off unless asked for). */
+    val notifyEmpty: Boolean = false,
     /** The epoch day steps began to come from Health Connect; -1 while the phone's own counter counts them. */
     val healthFrom: Long = -1,
     /** The day the evening lamp was last put out; it stays out until lit again or the next day. */
@@ -42,8 +44,11 @@ data class Settings(
     val calendarTorn: Long = -1,
     /** The quiet sounds of the post office while the app is open; on until turned off. */
     val ambience: Boolean = true,
-    /** How loud the post office's sounds are, and the things that answer a tap (the cat, the kettle, the clock…): 0..[VOLUME_MAX]. */
-    val ambienceVolume: Int = VOLUME_MAX,
+    /** How loud the wall clock, the weather outside and the stove are, each on its own: 0..[VOLUME_MAX]. */
+    val clockVolume: Int = VOLUME_MAX,
+    val weatherVolume: Int = VOLUME_MAX,
+    val stoveVolume: Int = VOLUME_MAX,
+    /** How loud the things that answer a tap are (the cat, the kettle, the clock striking…): 0..[VOLUME_MAX]. */
     val toysVolume: Int = VOLUME_MAX,
     /** The milestones (the dog, the districts) already told of; null until first looked at, so old ones aren't. */
     val milestonesSeen: Set<String>? = null,
@@ -64,17 +69,21 @@ class SettingsStore(context: Context) {
         val sky = Sky.of(this[SKY])
         return Settings(
             onboarded = this[ONBOARDED] ?: false,
-            place = if (lat != null && lon != null) Place(this[PLACE] ?: "", this[REGION] ?: "", lat, lon) else null,
+            place = if (lat != null && lon != null) Place(this[PLACE] ?: "", this[REGION] ?: "", lat, lon, this[ZONE] ?: "") else null,
             weather = if (sky != null) WeatherNow(sky, this[TEMP] ?: 0.0, this[WIND] ?: 0.0, this[WEATHER_AT] ?: 0) else null,
             notify = this[NOTIFY] ?: true,
             notifiedMorning = this[N_MORNING] ?: -1,
             notifiedEvening = this[N_EVENING] ?: -1,
             notifyDelivered = this[N_DELIVERED] ?: false,
+            notifyEmpty = this[N_EMPTY] ?: false,
             healthFrom = this[HEALTH_FROM] ?: -1,
             lampOut = this[LAMP_OUT] ?: -1,
             calendarTorn = this[CAL_TORN] ?: -1,
             ambience = this[AMBIENCE] ?: true,
-            ambienceVolume = (this[AMB_VOL] ?: VOLUME_MAX).coerceIn(0, VOLUME_MAX),
+            // one bar for all the sounds, before they had a bar each
+            clockVolume = (this[CLOCK_VOL] ?: this[AMB_VOL] ?: VOLUME_MAX).coerceIn(0, VOLUME_MAX),
+            weatherVolume = (this[WEATHER_VOL] ?: this[AMB_VOL] ?: VOLUME_MAX).coerceIn(0, VOLUME_MAX),
+            stoveVolume = (this[STOVE_VOL] ?: this[AMB_VOL] ?: VOLUME_MAX).coerceIn(0, VOLUME_MAX),
             toysVolume = (this[TOYS_VOL] ?: VOLUME_MAX).coerceIn(0, VOLUME_MAX),
             milestonesSeen = this[MILESTONES],
             postman = this[POSTMAN] ?: app.lipovka.ui.art.Postman.DEFAULT,
@@ -90,9 +99,9 @@ class SettingsStore(context: Context) {
             it[ONBOARDED] = s.onboarded
             val p = s.place
             if (p != null) {
-                it[PLACE] = p.name; it[REGION] = p.region; it[LAT] = p.lat; it[LON] = p.lon
+                it[PLACE] = p.name; it[REGION] = p.region; it[LAT] = p.lat; it[LON] = p.lon; it[ZONE] = p.zone
             } else {
-                it.remove(PLACE); it.remove(REGION); it.remove(LAT); it.remove(LON)
+                it.remove(PLACE); it.remove(REGION); it.remove(LAT); it.remove(LON); it.remove(ZONE)
             }
             val w = s.weather
             if (w != null) {
@@ -104,11 +113,14 @@ class SettingsStore(context: Context) {
             it[N_MORNING] = s.notifiedMorning
             it[N_EVENING] = s.notifiedEvening
             it[N_DELIVERED] = s.notifyDelivered
+            it[N_EMPTY] = s.notifyEmpty
             it[HEALTH_FROM] = s.healthFrom
             it[LAMP_OUT] = s.lampOut
             it[CAL_TORN] = s.calendarTorn
             it[AMBIENCE] = s.ambience
-            it[AMB_VOL] = s.ambienceVolume
+            it[CLOCK_VOL] = s.clockVolume
+            it[WEATHER_VOL] = s.weatherVolume
+            it[STOVE_VOL] = s.stoveVolume
             it[TOYS_VOL] = s.toysVolume
             val seen = s.milestonesSeen
             if (seen != null) it[MILESTONES] = seen else it.remove(MILESTONES)
@@ -123,6 +135,7 @@ class SettingsStore(context: Context) {
         val REGION = stringPreferencesKey("region")
         val LAT = doublePreferencesKey("lat")
         val LON = doublePreferencesKey("lon")
+        val ZONE = stringPreferencesKey("zone")
         val SKY = stringPreferencesKey("sky")
         val TEMP = doublePreferencesKey("temp")
         val WIND = doublePreferencesKey("wind")
@@ -131,11 +144,15 @@ class SettingsStore(context: Context) {
         val N_MORNING = longPreferencesKey("n_morning")
         val N_EVENING = longPreferencesKey("n_evening")
         val N_DELIVERED = booleanPreferencesKey("n_delivered")
+        val N_EMPTY = booleanPreferencesKey("n_empty")
         val HEALTH_FROM = longPreferencesKey("health_from")
         val LAMP_OUT = longPreferencesKey("lamp_out")
         val CAL_TORN = longPreferencesKey("calendar_torn")
         val AMBIENCE = booleanPreferencesKey("ambience")
         val AMB_VOL = intPreferencesKey("ambience_volume")
+        val CLOCK_VOL = intPreferencesKey("clock_volume")
+        val WEATHER_VOL = intPreferencesKey("weather_volume")
+        val STOVE_VOL = intPreferencesKey("stove_volume")
         val TOYS_VOL = intPreferencesKey("toys_volume")
         val MILESTONES = stringSetPreferencesKey("milestones_seen")
         val POSTMAN = stringPreferencesKey("postman")

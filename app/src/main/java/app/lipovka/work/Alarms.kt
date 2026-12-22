@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,6 +24,7 @@ import app.lipovka.data.Kind
 import app.lipovka.data.St
 import app.lipovka.localized
 import app.lipovka.ru
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
@@ -80,6 +82,8 @@ object Notes {
         if (!set.notify || !allowed(context)) return
         val now = LocalDateTime.now()
         val day = c.game.mailDay(now).toEpochDay()
+        // nobody is called to work from sick leave
+        if (app.lipovka.domain.SickLeave.until(s, day) != null) return
         val r = context.localized()
         val bag = s.bag
         val desk = s.mail.count { it.state == St.DESK }
@@ -141,9 +145,11 @@ object Notes {
         if (out.isEmpty()) return
         val c = context.container
         val set = c.settings.now()
-        if (!set.notify || !set.notifyDelivered || !allowed(context)) return
+        if (!set.notify || !allowed(context)) return
         val r = context.localized()
         val s = c.post.state.value ?: return
+        if (set.notifyEmpty && s.bag.isEmpty()) offerMore(context)
+        if (!set.notifyDelivered) return
         val year = ((c.game.mailDay(LocalDateTime.now()).toEpochDay() - s.start) / 365 + 1).toInt().coerceAtLeast(1)
         val lines = out.map { m ->
             val t = app.lipovka.ui.Words.mail(r, c.content, m, r.ru, year)
@@ -158,7 +164,36 @@ object Notes {
         show(context, 3, r.resources.getQuantityString(R.plurals.n_delivered, out.size, out.size), (lines + ahead).joinToString("\n"))
     }
 
-    private fun show(context: Context, id: Int, title: String, text: String) {
+    /** "All handed over": an offer to take one more letter, right from the note, without opening the app. */
+    private fun offerMore(context: Context) {
+        val r = context.localized()
+        val c = context.container
+        val s = c.post.state.value ?: return
+        val adds = c.game.moreAdds(s, c.game.mailDay(LocalDateTime.now())) ?: return
+        val take = PendingIntent.getBroadcast(context, 0, Intent(context, TakeMore::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val steps = r.resources.getQuantityString(R.plurals.steps_n, app.lipovka.ui.Words.q(adds), app.lipovka.ui.Words.num(adds))
+        show(context, MORE, r.getString(R.string.n_empty_title), r.getString(R.string.n_empty, steps), r.getString(R.string.bag_more) to take)
+    }
+
+    /** One more letter, asked for from the note, which then says where it goes. */
+    suspend fun take(context: Context) {
+        val post = context.container.post
+        if (post.state.value == null) post.refresh()
+        // a second tap on an old note must not fill the bag
+        if (post.state.value?.bag?.isEmpty() == true) post.takeMore()
+        val r = context.localized()
+        val c = context.container
+        val s = c.post.state.value ?: return
+        val next = c.game.plan(s).firstOrNull()
+        if (next == null) { NotificationManagerCompat.from(context).cancel(MORE); return }
+        val who = next.mail.firstNotNullOfOrNull { c.content.resident(it.to) }?.name?.invoke(r.ru) ?: ""
+        show(context, MORE, r.getString(R.string.n_taken_title), r.getString(R.string.n_delivered_next, who, (next.leg - s.leg).coerceAtLeast(0)))
+    }
+
+    /** The note about the empty bag. */
+    private const val MORE = 4
+
+    private fun show(context: Context, id: Int, title: String, text: String, action: Pair<String, PendingIntent>? = null) {
         channel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -171,9 +206,22 @@ object Notes {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
+            .apply { if (action != null) addAction(0, action.first, action.second) }
             .build()
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(id, n)
     }
 }
 
+/** "Take more" pressed in the note about the empty bag. */
+class TakeMore : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        context.container.scope.launch {
+            try {
+                Notes.take(context)
+                runCatching { PostWidget.updateAll(context) }
+            } finally { pending.finish() }
+        }
+    }
+}

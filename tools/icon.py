@@ -47,9 +47,30 @@ COLORS = {"k": "#FF22160F", "c": "#FFFBF3DC", "s": "#FFD8C8A0", "r": "#FFA33A2C"
 BG = "#FF3D5E43"
 
 
-def runs():
+# the themed icon has one colour only: the envelope's body, with the flap's fold and a ring about the seal left as gaps
+MONO = [
+    "..kkkkkkkkkkkkkkkkkkkk..",
+    "..k.kkkkkkkkkkkkkkkk.k..",
+    "..kk.kkkkkkkkkkkkkk.kk..",
+    "..kkk.kkkkkkkkkkkk.kkk..",
+    "..kkkk.kkkkkkkkkk.kkkk..",
+    "..kkkkk.kk....kk.kkkkk..",
+    "..kkkkkk..kkkk..kkkkkk..",
+    "..kkkkkkk.kkkk.kkkkkkk..",
+    "..kkkkkkk.kkkk.kkkkkkk..",
+    "..kkkkkk..kkkk..kkkkkk..",
+    "..kkkkk.kk....kk.kkkkk..",
+    "..kkkk.kkkkkkkkkk.kkkk..",
+    "..kkk.kkkkkkkkkkkk.kkk..",
+    "..kk.kkkkkkkkkkkkkk.kk..",
+    "..kkkkkkkkkkkkkkkkkkkk..",
+]
+MONO = ["." * 24] * 5 + MONO + ["." * 24] * 4
+
+
+def runs(grid=GRID):
     out = {}
-    for y, row in enumerate(GRID):
+    for y, row in enumerate(grid):
         x = 0
         while x < len(row):
             ch = row[x]
@@ -65,11 +86,9 @@ def runs():
 
 def vector(scale, offset, mono=False):
     paths = []
-    for ch, rs in runs().items():
+    for ch, rs in runs(MONO if mono else GRID).items():
         d = " ".join(f"M{offset + x * scale:.2f},{offset + y * scale:.2f}h{w * scale:.2f}v{scale:.2f}h{-w * scale:.2f}z" for x, y, w in rs)
         color = "#FFFFFFFF" if mono else COLORS[ch]
-        if mono and ch in "sk":
-            continue
         paths.append(f'    <path android:fillColor="{color}" android:pathData="{d}" />')
     return paths
 
@@ -79,6 +98,7 @@ def main():
     head = '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="108dp"\n    android:height="108dp"\n    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
     scale = 66 / 24
     (DRAW / "ic_launcher_foreground.xml").write_text(head + "\n".join(vector(scale, 21)) + "\n</vector>\n", encoding="utf-8", newline="\n")
+    (DRAW / "ic_launcher_mono.xml").write_text(head + "\n".join(vector(scale, 21, mono=True)) + "\n</vector>\n", encoding="utf-8", newline="\n")
     (DRAW / "ic_launcher_background.xml").write_text(head + f'    <path android:fillColor="{BG}" android:pathData="M0,0h108v108h-108z" />\n</vector>\n', encoding="utf-8", newline="\n")
     try:
         from PIL import Image

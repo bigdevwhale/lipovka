@@ -54,6 +54,7 @@ import app.lipovka.container
 import app.lipovka.data.Kind
 import app.lipovka.data.Mail
 import app.lipovka.data.St
+import app.lipovka.domain.Averages
 import app.lipovka.ui.Home
 import app.lipovka.ui.Words
 import app.lipovka.ui.art.Icons
@@ -115,6 +116,16 @@ fun DiaryScreen(home: Home, onLetter: (Long) -> Unit) {
             val walked = home.s.days.count { it.value > 0 }
             Stat(walked.toString(), pluralStringResource(R.plurals.s_days, walked), Modifier.weight(1f), icon = "days")
         }
+        // The usual day lately: over whole days only, today isn't walked yet.
+        val week = Averages.steps(home.s.days, home.s.start, today - 7, today - 1, least = 2)
+        val month30 = Averages.steps(home.s.days, home.s.start, today - 30, today - 1, least = 8)
+        if (week != null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Eyebrow(stringResource(R.string.avg_title))
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Stat(Words.num(week), stringResource(R.string.avg_week), Modifier.weight(1f), icon = "steps")
+                if (month30 != null) Stat(Words.num(month30), stringResource(R.string.avg_month), Modifier.weight(1f), icon = "steps")
+            }
+        }
 
         val ym = YearMonth.of(month / 12, month % 12 + 1)
         Calendar(home, ym, selected, lines.keys, byDay,
@@ -154,6 +165,7 @@ private fun Calendar(
     val locale = LocalConfiguration.current.locales[0]
     val firstDow = WeekFields.of(locale).firstDayOfWeek
     val today = home.today
+    val sick = remember(home.s) { app.lipovka.domain.SickLeave.days(home.s) }
     Column(Modifier.fillMaxWidth().pixelBox(C.light).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val canBack = ym > first
@@ -195,6 +207,11 @@ private fun Calendar(
                             }), modifier = Modifier.align(Alignment.Center))
                             // a pen mark for a written day, a tiny envelope count for the letters
                             if (day in written) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(6.dp).background(C.blue))
+                            // a day off sick: a small red cross
+                            if (day in sick) Box(Modifier.align(Alignment.TopStart).padding(3.dp).size(9.dp)) {
+                                Box(Modifier.align(Alignment.Center).size(9.dp, 3.dp).background(C.red))
+                                Box(Modifier.align(Alignment.Center).size(3.dp, 9.dp).background(C.red))
+                            }
                             val n = byDay[day]?.size ?: 0
                             if (n > 0) Text(n.toString(), style = T.Small.copy(color = if (bg == C.ochreDeep) C.light else C.muted),
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 3.dp))
@@ -211,6 +228,10 @@ private fun Calendar(
         Spacer(Modifier.height(2.dp))
         Text(listOf(stringResource(R.string.km_short, Words.km(steps)), pluralStringResource(R.plurals.letters_n, letters, letters),
             pluralStringResource(R.plurals.notes_n, notes, notes)).joinToString(" · "), style = T.Small)
+        // the month so far, without today
+        Averages.steps(home.s.days, home.s.start, days.first(), minOf(days.last(), today - 1), least = 2)?.let { n ->
+            Text(stringResource(R.string.avg_of_month, pluralStringResource(R.plurals.steps_n, Words.q(n), Words.num(n))), style = T.Small)
+        }
     }
 }
 

@@ -130,6 +130,7 @@ fun PostScreen(home: Home, onVisits: () -> Unit, onLetter: (Long) -> Unit, onSet
             // what wants doing first: people at the gates, letters for the postman; then the road and the bag
             if (home.visits.isNotEmpty()) VisitsCard(home, onVisits)
             DeskCard(home, onLetter)
+            SickCard(home)
             Round(home)
             // Today's walk; the whole road so far is in the line under the bag.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -146,8 +147,10 @@ fun PostScreen(home: Home, onVisits: () -> Unit, onLetter: (Long) -> Unit, onSet
                 Before(home)
                 // the run of days on the round, once there is one; the rest of it is with the certificates in the album
                 val streak = app.lipovka.domain.Honors.streak(home.s, home.today)
+                val sick = app.lipovka.domain.SickLeave.until(home.s, home.today)
                 if (streak.now >= 2) Text(pluralStringResource(R.plurals.streak_days, streak.now, streak.now) +
-                    if (streak.today) "" else " · " + stringResource(R.string.streak_today_open), style = T.Small.copy(color = C.redDeep))
+                    if (streak.today) "" else " · " + stringResource(if (sick != null) R.string.sick_today else R.string.streak_today_open), style = T.Small.copy(color = C.redDeep))
+                if (sick == null && streak.now >= 1) SickLink(home)
             }
             Bag(home)
             NextDistrict(home)
@@ -333,7 +336,14 @@ private fun Bag(home: Home) {
             if (!open && home.plan.isNotEmpty()) Spacer(Modifier.height(8.dp))
             Text(if (shelf > 0) stringResource(R.string.shelf_hint, shelf) else stringResource(R.string.more_hint), style = T.Small)
             Spacer(Modifier.height(4.dp))
-            PixelButton(stringResource(R.string.bag_more), { c.write { post.takeMore() } }, Modifier.fillMaxWidth(), kind = BtnKind.GHOST)
+            // the price of the next letter, before it's taken
+            val adds = remember(home.s, home.today) { home.game.moreAdds(home.s, java.time.LocalDate.ofEpochDay(home.today)) }
+            val more = stringResource(R.string.bag_more) + when {
+                adds == null -> ""
+                adds <= 0 -> " · " + stringResource(R.string.more_on_way)
+                else -> " · +" + pluralStringResource(R.plurals.steps_n, Words.q(adds), Words.num(adds))
+            }
+            PixelButton(more, { c.write { post.takeMore() } }, Modifier.fillMaxWidth(), kind = BtnKind.GHOST)
         }
     }
 }

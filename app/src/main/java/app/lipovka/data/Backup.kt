@@ -38,7 +38,7 @@ object Backup {
         put("settings", JSONObject().apply {
             put("notify", c.notify)
             put("postman", c.postman)
-            c.place?.let { p -> put("place", JSONObject().put("name", p.name).put("region", p.region).put("lat", p.lat).put("lon", p.lon)) }
+            c.place?.let { p -> put("place", JSONObject().put("name", p.name).put("region", p.region).put("lat", p.lat).put("lon", p.lon).put("zone", p.zone)) }
         })
     }.toString()
 
@@ -70,7 +70,7 @@ object Backup {
         val s = o.optJSONObject("settings")
         val p = s?.optJSONObject("place")
         val carried = Carried(
-            place = p?.let { Place(it.getString("name"), it.optString("region"), it.getDouble("lat"), it.getDouble("lon")) },
+            place = p?.let { Place(it.getString("name"), it.optString("region"), it.getDouble("lat"), it.getDouble("lon"), it.optString("zone")) },
             notify = s?.optBoolean("notify", true) ?: true,
             postman = s?.optString("postman")?.takeIf { it.isNotEmpty() } ?: app.lipovka.ui.art.Postman.DEFAULT,
         )

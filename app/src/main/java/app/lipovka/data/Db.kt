@@ -193,6 +193,13 @@ interface PostDao {
     @Upsert
     suspend fun putMeta(m: Meta)
 
+    @Query("DELETE FROM meta WHERE k = :k")
+    suspend fun dropMeta(k: String)
+
+    /** The rows whose key begins with [prefix] (and nothing in it a LIKE would take for a wildcard). */
+    @Query("SELECT * FROM meta WHERE k LIKE :prefix || '%'")
+    fun metaLike(prefix: String): Flow<List<Meta>>
+
     // ---- a backup: everything at once, out and back in
 
     @Query("SELECT * FROM diary ORDER BY day")

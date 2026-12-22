@@ -73,7 +73,9 @@ class AppContainer(context: Context) {
         val w = s.weather
         if (!force && w != null && System.currentTimeMillis() - w.at < 60 * 60 * 1000L) return
         val now = runCatching { withContext(Dispatchers.IO) { Weather.fetch(p.lat, p.lon) } }.getOrNull() ?: return
-        settings.update { it.copy(weather = now) }
+        // a town saved before its time zone was asked for gets it now, with the weather
+        val zone = if (p.zone.isEmpty()) runCatching { withContext(Dispatchers.IO) { Weather.zone(p.lat, p.lon) } }.getOrNull() else null
+        settings.update { it.copy(weather = now, place = if (zone != null && it.place == p) p.copy(zone = zone) else it.place) }
     }
 
     /** Reads the steps (the phone's counter, or Health Connect if chosen) and sorts the morning post. Returns the letters delivered. */

@@ -11,6 +11,10 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** Art pixels a roof line may jump in one column before it is an upright wall of something, and the widest chimney. */
+private const val STEP = 5
+private const val CHIMNEY = 22
+
 /** At the gate: the resident's house up close, the resident with the opened letter, the postman. */
 class GateScene(private val e: Env, private val house: House, private val who: Resident?, private val dog: Boolean) : Scene(170, 190) {
     override val s = 4
@@ -76,6 +80,7 @@ class GateScene(private val e: Env, private val house: House, private val who: R
         }
         Air.grade(b, e)
         if (lit) lights(b)
+        if (e.festive || e.has(Look.NEWYEAR)) garland(b)
         b.vignette(if (e.phase.dark) rgb(0x14182a) else rgb(0x2a1a3a), .55f)
     }
 
@@ -610,7 +615,6 @@ class GateScene(private val e: Env, private val house: House, private val who: R
         if ("garden" in ps && !winter) for (k in 0 until 6) { val x = 112 + k * 8; b.disc(x, 170, 3, rgb(0x5c7e50)); b.disc(x, 169, 2, rgb(0x8ab478)) }
         if ("tractor" in ps) { shadow(b, 118, 158, 174); b.vol(120, 150, 34, 14, { _, _ -> true }, { u, _ -> .6 - u * .01 }, R.blue, R.INK); b.ball(126, 166, 5, R.iron, R.INK); b.ball(148, 164, 7, R.iron, R.INK); b.r(140, 138, 10, 12, rgb(0x2c3c64)); b.r(141, 139, 8, 6, rgb(0x8aa0b0)) }
         if ("columns" in ps || "town" in ps) Unit
-        if ((e.festive || e.has(Look.NEWYEAR)) && !town) for (x in face.x until face.x + face.w step 6) b.p(x, face.top + 2 + (x / 6) % 2, intArrayOf(rgb(0xff5050), rgb(0xffe060), rgb(0x60a0ff))[(x / 6) % 3])
     }
 
     /** A shadow on the grass under something standing there. */
@@ -675,6 +679,46 @@ class GateScene(private val e: Env, private val house: House, private val who: R
             for ((i, j) in listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1, 2 to 1, 1 to 2)) b.p(x + i, y + j, if ((i + j) % 2 == 0) rgb(0xc01e1e) else rgb(0xe83a2a))
             if (winter) b.p(x + 1, y - 1, R.snow[5])
         }
+    }
+
+    /** Coloured lights on a wire along the roof of the house, following its line down to the eaves. */
+    private fun garland(b: Buf) {
+        val bulbs = intArrayOf(rgb(0xff5050), rgb(0xffe060), rgb(0x60a0ff), rgb(0x70d080))
+        val line: List<Pair<Int, Int>> = roofLine() ?: if (town) return else (face.x until face.x + face.w).map { it to face.top + 2 }
+        for ((x, y) in line) b.p(x, y + 1, rgb(0x2a3a2e))
+        line.filterIndexed { i, _ -> i % 6 == 3 }.forEachIndexed { k, (x, y) ->
+            val c = bulbs[k % bulbs.size]
+            b.r(x, y + 1, 2, 2, c)
+            if (lit) b.glow(x, y + 2, 5, c, .3f, 3)
+        }
+    }
+
+    /** The roof's edge of the drawn house, an art pixel a column, passing under chimneys and flags. */
+    private fun roofLine(): List<Pair<Int, Int>>? {
+        val s = drawn ?: return null
+        // the top of the longest solid run in each column: an aerial or a flag hangs over it with air between
+        val top = IntArray(s.lw) { x ->
+            val fx = (x * s.scale + s.scale / 2).coerceAtMost(s.w - 1)
+            var best = 0; var at = s.h; var run = 0
+            for (y in 0..s.h) if (y < s.h && s.px[y * s.w + fx] != 0) run++ else { if (run > best) { best = run; at = y - run }; run = 0 }
+            at / s.scale
+        }
+        // whatever rises straight up and soon comes straight down again is a chimney or a pole: a line is drawn under it
+        var x = 1
+        while (x < top.size) {
+            if (top[x - 1] - top[x] >= STEP) {
+                val from = x - 1
+                val to = (x + 1..minOf(top.lastIndex, x + CHIMNEY)).firstOrNull { top[it] - top[it - 1] >= STEP && top[it] >= top[from] - CHIMNEY / 2 }
+                if (to != null) {
+                    for (k in x until to) top[k] = top[from] + (top[to] - top[from]) * (k - from) / (to - from)
+                    x = to
+                }
+            }
+            x++
+        }
+        val x0 = drawnX - s.lw / 2
+        // nothing below the eaves (a mill wheel, a porch rail) is a roof
+        return top.indices.drop(2).dropLast(2).filter { top[it] < s.lh * .58f }.map { x0 + it to drawnY - s.lh + top[it] }
     }
 
     private fun lights(b: Buf) {

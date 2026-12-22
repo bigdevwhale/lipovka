@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import app.lipovka.ui.art.rgb
 import app.lipovka.ui.components.BufImage
 import app.lipovka.ui.components.Eyebrow
 import app.lipovka.ui.components.Panel
+import app.lipovka.ui.components.Kind as BtnKind
 import app.lipovka.ui.components.PixelButton
 import app.lipovka.ui.components.Tag
 import app.lipovka.ui.theme.C
@@ -71,11 +74,10 @@ private fun Sheet(home: Home, date: LocalDate, onClose: () -> Unit) {
     val scene = remember(home.env.phase, home.env.sky, date) { CalendarScene(home.env, date) }
     val sheet = remember(date) { home.content.sheet(date) }
     val p = home.settings.place
-    fun sun(d: LocalDate): SunTimes = p?.let { Sun.times(d, it.lat, it.lon) } ?: Sun.fallback(d)
-    val today = sun(date)
-    val yesterday = sun(date.minusDays(1))
+    // the town's sunrise by the town's own clock, even when the phone lives by another
+    val today: SunTimes = p?.let { Sun.times(date, it.lat, it.lon, Sun.zone(it, date)) } ?: Sun.fallback(date)
     val length = today.set - today.rise
-    val delta = length - (yesterday.set - yesterday.rise)
+    val delta = Sun.growth(date, p?.lat ?: Sun.HOME_LAT)
     val holidays = c.events(date, home.s).map { it.name(ru) }
     val phase = ((Air.moonAge(date) / 29.530588 * 8 + .5).toInt()) % 8
     val red = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
@@ -128,7 +130,15 @@ private fun Sheet(home: Home, date: LocalDate, onClose: () -> Unit) {
                         Text(t.text(ru), style = T.Letter)
                     }
                 }
-                PixelButton(stringResource(R.string.cal_close), onClose, Modifier.fillMaxWidth())
+                // a sheet one likes goes into the album instead of the stove
+                val kept by c.post.sheets.collectAsState(initial = emptyList())
+                val mine = kept.any { it.day == date.toEpochDay() }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton(stringResource(if (mine) R.string.sheet_drop else R.string.sheet_keep), {
+                        c.write { if (mine) post.dropSheet(date.toEpochDay()) else post.keepSheet(date.toEpochDay(), sheet) }
+                    }, Modifier.weight(1f), kind = BtnKind.GHOST)
+                    PixelButton(stringResource(R.string.cal_close), onClose, Modifier.weight(1f))
+                }
                 Spacer(Modifier.height(8.dp))
             }
         }

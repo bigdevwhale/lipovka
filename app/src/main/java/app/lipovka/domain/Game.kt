@@ -534,6 +534,18 @@ class Game(val content: Content) {
         if (s.heading == HOME && s.bag.isNotEmpty()) { s.leg = 0; s.heading = "" }
     }
 
+    /**
+     * How many steps longer the round would be with the next letter "take more" brings, worked out on a copy of the
+     * books; null when there is none to bring. The same day and the same books always bring the same letter.
+     */
+    fun moreAdds(s: GameState, date: LocalDate): Int? {
+        val copy = GameState(s.start, s.mail.toMutableList(), s.days, s.flags, s.arcs, s.items, s.stamps, s.at, s.leg, s.heading, s.morning, s.total)
+        fun left(g: GameState) = plan(g).lastOrNull()?.let { it.cum - g.leg } ?: 0
+        val before = left(copy)
+        takeMore(copy, date)
+        return if (copy.bag.size > s.bag.size) left(copy) - before else null
+    }
+
     /** How many steps longer the next "take more" makes the round at least: 10%, 15%, 20%... of a usual day. */
     fun moreSteps(s: GameState, today: Long): Int {
         val presses = s.mail.count { it.day == today && it.priority == MORE_PRIORITY }

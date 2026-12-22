@@ -41,6 +41,15 @@ object People {
         else -> Body(-47, 12, 12, -34, -19, 7, 6, false)
     }
 
+    /** The head and shoulders of resident [id] on a photographer's backdrop; null when they aren't drawn. */
+    fun photo(id: String): Buf? {
+        val s = Sprites.get("people/$id") ?: return null
+        val b = Buf(26, 28, s.scale)
+        b.vgrad(0, 0, b.w, b.h, intArrayOf(rgb(0xc9d3c4), rgb(0xb4c2b2), rgb(0x9cae9e)))
+        b.blit(s, b.w / 2, 3 + s.lh)
+        return b
+    }
+
     fun height(sprite: String) = -body(sprite).head
 
     /**

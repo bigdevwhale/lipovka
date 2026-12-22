@@ -10,7 +10,8 @@ import java.time.ZoneId
 /**
  * Days in a row on the round: a day counts when at least one letter was handed over at a gate. Nothing is
  * taken away for a missed day except the run itself; the best run is kept for good. A day still under way
- * doesn't break the run: until its first letter, the run is the one that ended yesterday.
+ * doesn't break the run: until its first letter, the run is the one that ended yesterday. Nor does a day of
+ * sick leave ([SickLeave]): the run steps over it, without counting it.
  */
 data class Streak(val now: Int, val best: Int, val today: Boolean)
 
@@ -25,6 +26,59 @@ data class Honor(val key: String, val emblem: Emblem, val title: Tx, val text: T
     val got get() = have >= goal
 }
 
+/** Averages over the days walked. */
+object Averages {
+    /**
+     * Steps a day on average from [from] to [to], over the days since the game began ([start], or the
+     * first day walked when the books hold an earlier one): a day without a step
+     * counts too, or the average would flatter. Null when the stretch has fewer than [least] such days.
+     */
+    fun steps(days: Map<Long, Int>, start: Long, from: Long, to: Long, least: Int = 1): Int? {
+        val a = maxOf(from, minOf(start, days.keys.minOrNull() ?: start))
+        val n = to - a + 1
+        if (n < least) return null
+        return ((a..to).sumOf { (days[it] ?: 0).toLong() } / n).toInt()
+    }
+}
+
+/**
+ * Sick leave: the postman's days off that don't break the run of days on the round. Kept as a flag a day; a day
+ * given back when the leave is closed early keeps its flag, with 0 in it.
+ */
+object SickLeave {
+    private const val KEY = "sick:"
+
+    /** For how many days it can be taken at once. */
+    val LENGTHS = 1..3
+
+    fun days(s: GameState): Set<Long> = s.flags.filter { it.key.startsWith(KEY) && it.value > 0 }.values.toSet()
+
+    /** The last day of the leave going on [today], or beginning tomorrow; null when the postman is well. */
+    fun until(s: GameState, today: Long): Long? {
+        val days = days(s)
+        var d = if (today in days) today else today + 1
+        if (d !in days) return null
+        while (d + 1 in days) d++
+        return d
+    }
+
+    /** From today, or from tomorrow when today's letter is already handed over: that day counts as it is. */
+    fun open(s: GameState, today: Long, length: Int) {
+        val from = if (today in Honors.days(s)) today + 1 else today
+        for (d in from until from + length.coerceIn(LENGTHS)) set(s, d, d)
+    }
+
+    /** Back to work: today and the days still to come are ordinary ones again, those already spent ill stay. */
+    fun close(s: GameState, today: Long) {
+        for (d in days(s)) if (d >= today) set(s, d, 0)
+    }
+
+    private fun set(s: GameState, day: Long, value: Long) {
+        s.flags[KEY + day] = value
+        s.dirtyFlags += KEY + day
+    }
+}
+
 object Honors {
     /** The mail days (as [Game.mailDay]) on which something was handed over to a resident. */
     fun days(s: GameState, zone: ZoneId = ZoneId.systemDefault()): Set<Long> =
@@ -33,23 +87,23 @@ object Honors {
             .map { Instant.ofEpochMilli(it.deliveredAt).atZone(zone).toLocalDateTime().minusHours(5).toLocalDate().toEpochDay() }
             .toSet()
 
-    fun streak(days: Set<Long>, today: Long): Streak {
+    fun streak(days: Set<Long>, today: Long, sick: Set<Long> = emptySet()): Streak {
         val done = today in days
         var n = 0
         var d = if (done) today else today - 1
-        while (d in days) { n++; d-- }
+        while (d in days || d in sick) { if (d in days) n++; d-- }
         var best = 0
         var run = 0
-        var last = Long.MIN_VALUE
+        var last = 0L
         for (x in days.sorted()) {
-            run = if (x == last + 1) run + 1 else 1
+            run = if (run > 0 && (last + 1 until x).all { it in sick }) run + 1 else 1
             best = maxOf(best, run)
             last = x
         }
         return Streak(n, maxOf(best, n), done)
     }
 
-    fun streak(s: GameState, today: Long): Streak = streak(days(s), today)
+    fun streak(s: GameState, today: Long): Streak = streak(days(s), today, SickLeave.days(s))
 
     /** Every certificate, given or still to come, in the order they hang in the album. */
     fun all(s: GameState, content: Content, today: Long): List<Honor> {

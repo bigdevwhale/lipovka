@@ -40,7 +40,7 @@ fun HonorsPage(home: Home) {
         Column(Modifier.fillMaxWidth().pixelBox(C.lamp).padding(12.dp)) {
             Text(if (streak.now == 0) stringResource(R.string.streak_none) else pluralStringResource(R.plurals.streak_days, streak.now, streak.now), style = T.Heading)
             Text(
-                stringResource(if (streak.today) R.string.streak_today_done else if (streak.now == 0) R.string.streak_start else R.string.streak_today_open) + " " +
+                stringResource(if (streak.today) R.string.streak_today_done else if (app.lipovka.domain.SickLeave.until(home.s, home.today) != null) R.string.sick_streak else if (streak.now == 0) R.string.streak_start else R.string.streak_today_open) + " " +
                     pluralStringResource(R.plurals.streak_best, streak.best, streak.best),
                 style = T.Sub.copy(color = C.ink),
             )

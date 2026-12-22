@@ -37,7 +37,11 @@ enum class Sky { CLEAR, CLOUDY, OVERCAST, FOG, DRIZZLE, RAIN, STORM, SNOW, SLEET
 data class WeatherNow(val sky: Sky, val temp: Double, val wind: Double, val at: Long)
 
 /** A place the player picked for their weather. */
-data class Place(val name: String, val region: String, val lat: Double, val lon: Double)
+data class Place(
+    val name: String, val region: String, val lat: Double, val lon: Double,
+    /** Its time zone ("Europe/Moscow"), or "" for a place saved before zones were kept. */
+    val zone: String = "",
+)
 
 object Weather {
     /** Real weather is kept for three hours; older than that the village falls back to its own. */
@@ -78,6 +82,10 @@ object Weather {
         return WeatherNow(symbol(symbol), d.getDouble("air_temperature"), d.optDouble("wind_speed", 0.0) * 3.6, now)
     }
 
+    /** The time zone of a place, from Open-Meteo. */
+    fun zone(lat: Double, lon: Double): String =
+        JSONObject(get("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&timezone=auto".format(java.util.Locale.US, lat, lon))).getString("timezone")
+
     /** MET Norway's symbol codes ("lightrainshowers_day", "fog"…) as the village's skies. */
     fun symbol(code: String): Sky {
         val c = code.substringBefore('_')
@@ -104,7 +112,7 @@ object Weather {
             Place(
                 o.getString("name"),
                 listOf(o.optString("admin1"), o.optString("country")).filter { it.isNotBlank() }.joinToString(", "),
-                o.getDouble("latitude"), o.getDouble("longitude"),
+                o.getDouble("latitude"), o.getDouble("longitude"), o.optString("timezone"),
             )
         }
     }

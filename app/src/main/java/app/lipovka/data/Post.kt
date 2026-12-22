@@ -5,10 +5,14 @@ import androidx.room.withTransaction
 import app.lipovka.domain.Game
 import app.lipovka.domain.GameState
 import app.lipovka.domain.Steps
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -145,6 +149,19 @@ class Post(private val db: PostDb, val game: Game, private val zone: () -> ZoneI
 
     val diary get() = dao.diaryFlow()
 
+    /** The calendar sheets kept in the album, the newest first. */
+    val sheets: Flow<List<KeptSheet>> get() = dao.metaLike(SHEET).map { rows ->
+        rows.mapNotNull { m -> runCatching { KeptSheet(m.k.removePrefix(SHEET).toLong(), sheetOf(m.v)) }.getOrNull() }.sortedByDescending { it.day }
+    }
+
+    /**
+     * Puts a sheet into the album with its words, not only its date: an update may change what that day prints.
+     * It lies among the books' plain [Meta] rows, so a backup carries it too.
+     */
+    suspend fun keepSheet(day: Long, sheet: Sheet) = dao.putMeta(Meta("$SHEET$day", textOf(sheet)))
+
+    suspend fun dropSheet(day: Long) = dao.dropMeta("$SHEET$day")
+
     /** Every table of the books, for a backup. The step counter's raw readings stay behind: they belong to this phone. */
     suspend fun snapshot(): Books = lock.withLock {
         db.withTransaction {
@@ -176,7 +193,30 @@ class Post(private val db: PostDb, val game: Game, private val zone: () -> ZoneI
     private companion object {
         /** The phone's step counter baseline: meaningless on another phone, or after a restore. */
         val COUNTER_KEYS = setOf("lastValue", "lastAt")
+
+        /** How a kept calendar sheet's key begins; its day follows. */
+        const val SHEET = "sheet:"
     }
+}
+
+/** A calendar sheet kept in the album, as it was printed on its day. */
+data class KeptSheet(val day: Long, val sheet: Sheet)
+
+private fun textOf(n: CalNote) = JSONObject().put("kind", n.kind).put("on", n.on)
+    .put("titleRu", n.title.ru).put("titleEn", n.title.en).put("ru", n.text.ru).put("en", n.text.en)
+
+private fun textOf(s: Sheet): String = JSONObject().apply {
+    s.sign?.let { put("sign", textOf(it)) }
+    put("names", JSONArray(s.names))
+    s.tip?.let { put("tip", textOf(it)) }
+}.toString()
+
+private fun noteOf(o: JSONObject) = CalNote(o.getString("kind"), o.optString("on"), Tx(o.getString("titleRu"), o.getString("titleEn")), Tx(o.getString("ru"), o.getString("en")))
+
+private fun sheetOf(text: String): Sheet {
+    val o = JSONObject(text)
+    val names = o.optJSONArray("names") ?: JSONArray()
+    return Sheet(o.optJSONObject("sign")?.let(::noteOf), List(names.length()) { names.getString(it) }, o.optJSONObject("tip")?.let(::noteOf))
 }
 
 /** Everything the post office keeps, as plain rows: what a backup carries. */

@@ -6,6 +6,35 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- Sick leave: when the postman is ill, Olga signs them off for one to three days. The run of days on the round isn't broken, and no reminders come.
+- "Take more" shows how many steps the next letter adds before it's taken.
+- Kept calendar sheets: a sheet one likes goes into the album, on a page of its own.
+- Average steps a day over a week and a month in the diary, and for every month under its calendar.
+- Listening before sleep: the clock, the stove and the weather for 15, 30 or 60 minutes over an almost black screen, fading out at the end.
+- The clock, the weather and the stove each have their own volume.
+- An optional note when the bag is empty, with a button to take one more letter.
+- Portraits of the residents on the page of their house.
+- Share pictures for winter, New Year, spring and summer.
+
+### Changed
+- The widget fills its whole place on the home screen, can be made one row high, and draws itself again for its size.
+- The themed icon is a proper one-colour envelope.
+
+### Fixed
+- New Year lights lie along the roofs instead of hanging in the sky.
+- The calendar no longer says the day grew by a minute while it's still getting shorter.
+- Sunrise and sunset go by the chosen town's clock, not the phone's.
+
+<!-- tg
+Заболели? Возьмите больничный на 1–3 дня: Бублик сбегает с запиской к Кузнецовым, и серия не прервётся.
+«Взять ещё» сразу показывает, сколько шагов прибавится. Листки календаря можно собирать в альбом, в дневнике появились средние шаги, а перед сном можно послушать ходики и печку.
+У ходиков, погоды и печки теперь своя громкость, у жителей – портреты, а картинки «поделиться» меняются по сезону.
+Виджет заполняет всё своё место и сжимается до одной строки. Гирлянды больше не висят в небе, а восход считается по времени выбранного города.
+-->
+
 ## [1.0.38] - 2026-12-15
 
 ### Fixed

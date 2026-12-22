@@ -77,7 +77,10 @@ object Ambience {
 
     @Volatile private var want: Set<Layer> = emptySet()
 
-    /** How loud it all plays, 0..1, as set in the settings; changes glide in over a block or two. */
+    /** How loud each layer plays, 0..1, as its bar in the settings is set; changes glide in over a block or two. */
+    @Volatile var volumes: Map<Layer, Float> = emptyMap()
+
+    /** Over all of it, 0..1: the listening before sleep dies away with it. */
     @Volatile var volume = 1f
     @Volatile private var track: AudioTrack? = null
     private var thread: Thread? = null
@@ -121,6 +124,7 @@ object Ambience {
     /** One recording as it plays: how loud it is now, and where it is. */
     private class Voice(val layer: Layer, val rnd: Random) {
         var level = 0f
+        var gain = -1f
         var start = 0
         var len = 0
         var i = 0
@@ -158,12 +162,15 @@ object Ambience {
                     v.level = (from + if (v.layer in w) BLOCK / (RATE * 2f) else -BLOCK / RATE.toFloat()).coerceIn(0f, 1f)
                     if (from == 0f && v.level == 0f) continue
                     any = true
+                    // the ear hears loudness roughly as the square of the amplitude, so the bars' steps feel even
+                    val loud = (volumes[v.layer] ?: 1f).let { it * it }
+                    val was = if (v.gain < 0f) loud else v.gain
+                    v.gain = loud
                     for (k in 0 until BLOCK) {
-                        val g = (from + (v.level - from) * k / BLOCK) * v.layer.gain
+                        val g = (from + (v.level - from) * k / BLOCK) * (was + (loud - was) * k / BLOCK) * v.layer.gain
                         mix[k] += g * if (p == null) clock(frame + k) else recording(v, p)
                     }
                 }
-                // the ear hears loudness roughly as the square of the amplitude, so the bar's steps feel even
                 val to = volume * volume
                 for (k in 0 until BLOCK) {
                     val g = gain + (to - gain) * k / BLOCK

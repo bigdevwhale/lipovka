@@ -4,6 +4,8 @@ import android.content.Context
 import app.lipovka.R
 import app.lipovka.data.Mail
 import app.lipovka.data.St
+import app.lipovka.domain.Env
+import app.lipovka.domain.Season
 import app.lipovka.domain.World
 import app.lipovka.ui.Home
 import app.lipovka.ui.Words
@@ -26,6 +28,14 @@ object Cards {
 
     private fun handed(home: Home): List<Mail> =
         home.s.mail.filter { (it.state == St.DELIVERED || it.state == St.SEEN) && it.deliveredAt > 0 && it.to != "me" }
+
+    /** The time of the year a card's picture is drawn in; the plain one is autumn. */
+    internal fun time(e: Env): String = when {
+        e.snow || e.season == Season.WINTER -> if (e.festive) "_newyear" else "_winter"
+        e.season == Season.SPRING -> "_spring"
+        e.season == Season.SUMMER -> "_summer"
+        else -> ""
+    }
 
     fun stats(ctx: Context, home: Home, p: Period): Card {
         val res = ctx.resources
@@ -58,7 +68,7 @@ object Cards {
             if (p == Period.ALL) add(home.s.stamps.size.toString() to ctx.getString(R.string.share_stamps))
             else if (p != Period.DAY) add(walked.toString() to res.getQuantityString(R.plurals.s_days, walked))
         }
-        return Card(title, sub, stats, art = p.name.lowercase())
+        return Card(title, sub, stats, art = p.name.lowercase() + time(home.env))
     }
 
     /** A stamp from the album, held up large, with the letter it came on. */

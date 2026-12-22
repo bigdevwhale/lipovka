@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -101,8 +102,8 @@ internal fun story(ctx: android.content.Context, home: Home, st: Stamp): Pair<St
 fun AlbumScreen(home: Home) {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf<Stamp?>(null) }
-    // The certificates share the album: a page of stamps, a page of certificates.
-    var honors by rememberSaveable { mutableStateOf(false) }
+    // The album has three pages: stamps, certificates, and the calendar sheets one kept.
+    var page by rememberSaveable { mutableIntStateOf(0) }
     val all = home.content.stamps.values.groupBy { it.series }
     val have = home.s.stamps
     // A tapped stamp is held up over the page, wherever in the album it was: no scrolling back to the top to read it.
@@ -122,12 +123,13 @@ fun AlbumScreen(home: Home) {
         }
     }
     // each page opens at its top
-    Column(Modifier.fillMaxSize().background(C.greenDeep).verticalScroll(remember(honors) { ScrollState(0) }).statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().background(C.greenDeep).verticalScroll(remember(page) { ScrollState(0) }).statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PixelButton(stringResource(R.string.album_stamps), { honors = false }, Modifier.weight(1f), kind = if (!honors) BtnKind.PRIMARY else BtnKind.GHOST)
-            PixelButton(stringResource(R.string.album_honors), { honors = true }, Modifier.weight(1f), kind = if (honors) BtnKind.PRIMARY else BtnKind.GHOST)
+            for ((i, label) in listOf(R.string.album_stamps, R.string.album_honors, R.string.album_sheets).withIndex())
+                PixelButton(stringResource(label), { page = i }, Modifier.weight(1f), kind = if (page == i) BtnKind.PRIMARY else BtnKind.GHOST)
         }
-        if (honors) { HonorsPage(home); return@Column }
+        if (page == 1) { HonorsPage(home); return@Column }
+        if (page == 2) { SheetsPage(home); return@Column }
         Text(stringResource(R.string.album_title), style = T.Display.copy(color = C.paper))
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("${have.size} / ${home.content.stamps.size}", style = T.Sub.copy(color = C.lamp), modifier = Modifier.weight(1f))

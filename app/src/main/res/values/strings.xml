@@ -306,4 +306,42 @@
     </plurals>
     <string name="n_honor_title">A certificate: %1$s</string>
     <string name="streak_none">Days on the round</string>
+    <string name="more_on_way">on the way</string>
+    <string name="volume_clock">The wall clock</string>
+    <string name="volume_weather">The weather outside</string>
+    <string name="volume_stove">The stove</string>
+    <string name="sleep_title">listen before sleep</string>
+    <string name="sleep_minutes">%1$d min</string>
+    <string name="sleep_hint">The clock, the stove and the weather sound on while the screen goes almost black. Don\'t lock the phone: when the time is up the sounds die away and it falls asleep by itself.</string>
+    <string name="sleep_wake">Tap to come back</string>
+    <string name="notify_empty">When the bag is empty, an offer to take more</string>
+    <string name="n_empty_title">Everything is delivered</string>
+    <string name="n_empty">There\'s another letter for a neighbour: %1$s.</string>
+    <string name="n_taken_title">Another letter in the bag</string>
+    <string name="avg_title">a usual day</string>
+    <string name="avg_week">in a week</string>
+    <string name="avg_month">in a month</string>
+    <string name="avg_of_month">%1$s a day on average</string>
+    <string name="album_sheets">Sheets</string>
+    <string name="sheets_title">Calendar sheets</string>
+    <string name="sheets_empty">Nothing here yet. Tear off a sheet of the post office calendar, and if you like it, press “Into the album”.</string>
+    <string name="sheet_keep">Into the album</string>
+    <string name="sheet_drop">Out of the album</string>
+    <plurals name="sleep_left">
+        <item quantity="one">%d minute left</item>
+        <item quantity="other">%d minutes left</item>
+    </plurals>
+    <string name="sick_open">Unwell? Take sick leave</string>
+    <string name="sick_title">sick leave</string>
+    <string name="sick_text_dog">Bublik will run to the Kuznetsovs with a note, and Olga will sign you off. The letters can wait, and your run of days won\'t break.</string>
+    <string name="sick_text">A neighbour will take a note to the Kuznetsovs, and Olga will sign you off. The letters can wait, and your run of days won\'t break.</string>
+    <string name="sick_on">You\'re off sick through %1$s. Olga says: tea with raspberry jam, and stay in bed. The post can wait.</string>
+    <string name="sick_close">Back to work</string>
+    <string name="sick_no">I\'m all right</string>
+    <string name="sick_today">off sick today, the run goes on</string>
+    <string name="sick_streak">You\'re off sick today, and the run goes on.</string>
+    <plurals name="sick_days">
+        <item quantity="one">For %1$d day</item>
+        <item quantity="other">For %1$d days</item>
+    </plurals>
 </resources>
